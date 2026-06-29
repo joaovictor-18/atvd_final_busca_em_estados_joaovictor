@@ -5,38 +5,51 @@ from puzzle.result import SearchResult
 
 
 class BFS(BaseSearch):
+    """Busca em Largura (Breadth-First Search).
+
+    Explora os estados nível a nível, garantindo encontrar
+    a solução de menor custo (caminho mais curto).
+    """
 
     def search(self, initial: State) -> SearchResult:
         if initial.is_goal:
-            return SearchResult(solution=initial, nodes_expanded=0, nodes_generated=1, max_frontier_size=1, depth=0)
-        frontier = deque([initial])
-        visited = {initial.tiles}
-        nodes_expanded = 0
-        nodes_generated = 1
-        max_frontier_size = 1
+            return SearchResult(
+                solution=initial,
+                nodes_expanded=0,
+                nodes_generated=1,
+                max_frontier_size=1,
+                depth=0,
+            )
 
-        while frontier:
-            max_frontier_size = max(max_frontier_size, len(frontier))
-            node = frontier.popleft()
-            nodes_expanded += 1
+        fronteira: deque[State] = deque([initial])
+        visitados = {initial.tiles}
+        nos_expandidos = 0
+        nos_gerados = 1
+        tamanho_max_fronteira = 1
 
-            for child in node.neighbors():
-                if child.tiles not in visited:
-                    nodes_generated += 1
-                    if child.is_goal:
-                        max_frontier_size = max(max_frontier_size, len(frontier) + 1)
+        while fronteira:
+            tamanho_max_fronteira = max(tamanho_max_fronteira, len(fronteira))
+            no_atual = fronteira.popleft()
+            nos_expandidos += 1
+
+            for filho in no_atual.neighbors():
+                if filho.tiles not in visitados:
+                    nos_gerados += 1
+                    visitados.add(filho.tiles)
+                    if filho.is_goal:
+                        tamanho_max_fronteira = max(tamanho_max_fronteira, len(fronteira) + 1)
                         return SearchResult(
-                            solution=child,
-                            nodes_expanded=nodes_expanded,
-                            nodes_generated=nodes_generated,
-                            max_frontier_size=max_frontier_size,
-                            depth=child.cost,
+                            solution=filho,
+                            nodes_expanded=nos_expandidos,
+                            nodes_generated=nos_gerados,
+                            max_frontier_size=tamanho_max_fronteira,
+                            depth=filho.cost,
                         )
-                    visited.add(child.tiles)
-                    frontier.append(child)
+                    fronteira.append(filho)
+
         return SearchResult(
             solution=None,
-            nodes_expanded=nodes_expanded,
-            nodes_generated=nodes_generated,
-            max_frontier_size=max_frontier_size,
+            nodes_expanded=nos_expandidos,
+            nodes_generated=nos_gerados,
+            max_frontier_size=tamanho_max_fronteira,
         )

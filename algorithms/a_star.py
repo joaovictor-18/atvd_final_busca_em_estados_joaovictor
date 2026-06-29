@@ -3,60 +3,64 @@ import itertools
 from puzzle.base_search import BaseSearch
 from puzzle.state import State
 from puzzle.result import SearchResult
-
-GOAL_POSITIONS = {value: index for index, value in enumerate((1, 2, 3, 4, 5, 6, 7, 8, 0))}
+from puzzle.state import GOAL_STATE
 
 
 class AStar(BaseSearch):
+    """Busca A* com heurística de peças fora do lugar (misplaced tiles).
+
+    Conta quantas peças (exceto o espaço vazio) estão em posição
+    diferente da posição objetivo. Essa heurística é admissível porque
+    cada peça fora do lugar exige pelo menos 1 movimento para ser corrigida.
+    """
 
     def heuristic(self, state: State) -> int:
-        """Distância de Manhattan entre cada peça e sua posição objetivo
-        (admissível: nunca superestima o custo real até o objetivo)."""
-        total = 0
-        for index, value in enumerate(state.tiles):
-            if value == 0:
-                continue
-            goal_index = GOAL_POSITIONS[value]
-            row, col = divmod(index, 3)
-            goal_row, goal_col = divmod(goal_index, 3)
-            total += abs(row - goal_row) + abs(col - goal_col)
-        return total
+        """Número de peças fora do lugar em relação ao estado objetivo."""
+        return sum(
+            1
+            for indice, valor in enumerate(state.tiles)
+            if valor != 0 and valor != GOAL_STATE[indice]
+        )
 
     def search(self, initial: State) -> SearchResult:
-        nodes_expanded = 0
-        nodes_generated = 1
-        max_frontier_size = 1
-        counter = itertools.count()
-        frontier = [(self.heuristic(initial), next(counter), initial)]
-        best_cost = {initial.tiles: 0}
+        nos_expandidos = 0
+        nos_gerados = 1
+        tamanho_max_fronteira = 1
 
-        while frontier:
-            max_frontier_size = max(max_frontier_size, len(frontier))
-            _, _, node = heapq.heappop(frontier)
+        contador = itertools.count()
+        # fila de prioridade: (f = g + h, contador de desempate, estado)
+        fronteira = [(self.heuristic(initial), next(contador), initial)]
+        melhor_custo = {initial.tiles: 0}
 
-            if node.cost > best_cost.get(node.tiles, float("inf")):
+        while fronteira:
+            tamanho_max_fronteira = max(tamanho_max_fronteira, len(fronteira))
+            _, _, no_atual = heapq.heappop(fronteira)
+
+            # ignora entradas desatualizadas na heap
+            if no_atual.cost > melhor_custo.get(no_atual.tiles, float("inf")):
                 continue
 
-            if node.is_goal:
+            if no_atual.is_goal:
                 return SearchResult(
-                    solution=node,
-                    nodes_expanded=nodes_expanded,
-                    nodes_generated=nodes_generated,
-                    max_frontier_size=max_frontier_size,
-                    depth=node.cost,
+                    solution=no_atual,
+                    nodes_expanded=nos_expandidos,
+                    nodes_generated=nos_gerados,
+                    max_frontier_size=tamanho_max_fronteira,
+                    depth=no_atual.cost,
                 )
-            nodes_expanded += 1
 
-            for child in node.neighbors():
-                if child.cost < best_cost.get(child.tiles, float("inf")):
-                    best_cost[child.tiles] = child.cost
-                    nodes_generated += 1
-                    priority = child.cost + self.heuristic(child)
-                    heapq.heappush(frontier, (priority, next(counter), child))
+            nos_expandidos += 1
+
+            for filho in no_atual.neighbors():
+                if filho.cost < melhor_custo.get(filho.tiles, float("inf")):
+                    melhor_custo[filho.tiles] = filho.cost
+                    nos_gerados += 1
+                    prioridade = filho.cost + self.heuristic(filho)
+                    heapq.heappush(fronteira, (prioridade, next(contador), filho))
 
         return SearchResult(
             solution=None,
-            nodes_expanded=nodes_expanded,
-            nodes_generated=nodes_generated,
-            max_frontier_size=max_frontier_size,
+            nodes_expanded=nos_expandidos,
+            nodes_generated=nos_gerados,
+            max_frontier_size=tamanho_max_fronteira,
         )

@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 
 
-GOAL_STATE = (1, 2, 3, 4, 5, 6, 7, 8, 0)
+GOAL_STATE = (0, 1, 2, 3, 4, 5, 6, 7, 8)
 
 
 class State:
@@ -27,40 +27,41 @@ class State:
     def neighbors(self) -> List["State"]:
         """Retorna os estados filhos válidos a partir deste estado."""
         blank = self.blank_index
-        row, col = divmod(blank, 3)
+        linha, coluna = divmod(blank, 3)
 
-        moves = [
-            ("UP", -1, 0),
-            ("DOWN", 1, 0),
-            ("LEFT", 0, -1),
-            ("RIGHT", 0, 1),
+        # (nome da ação, deslocamento de linha, deslocamento de coluna)
+        movimentos = [
+            ("CIMA",       -1,  0),
+            ("BAIXO",       1,  0),
+            ("ESQUERDA",    0, -1),
+            ("DIREITA",     0,  1),
         ]
 
-        children: List["State"] = []
-        for action, drow, dcol in moves:
-            new_row, new_col = row + drow, col + dcol
-            if 0 <= new_row < 3 and 0 <= new_col < 3:
-                new_index = new_row * 3 + new_col
-                tiles = list(self.tiles)
-                tiles[blank], tiles[new_index] = tiles[new_index], tiles[blank]
-                children.append(
-                    State(tuple(tiles), parent=self, action=action, cost=self.cost + 1)
+        filhos: List["State"] = []
+        for acao, dl, dc in movimentos:
+            nova_linha, nova_coluna = linha + dl, coluna + dc
+            if 0 <= nova_linha < 3 and 0 <= nova_coluna < 3:
+                novo_indice = nova_linha * 3 + nova_coluna
+                pecas = list(self.tiles)
+                pecas[blank], pecas[novo_indice] = pecas[novo_indice], pecas[blank]
+                filhos.append(
+                    State(tuple(pecas), parent=self, action=acao, cost=self.cost + 1)
                 )
-        return children
+        return filhos
 
     def path(self) -> List["State"]:
         """Retorna a sequência de estados do estado inicial até este."""
-        states: List["State"] = []
-        node: Optional["State"] = self
-        while node is not None:
-            states.append(node)
-            node = node.parent
-        states.reverse()
-        return states
+        caminho: List["State"] = []
+        no: Optional["State"] = self
+        while no is not None:
+            caminho.append(no)
+            no = no.parent
+        caminho.reverse()
+        return caminho
 
     def actions(self) -> List[str]:
         """Retorna a sequência de ações do estado inicial até este."""
-        return [state.action for state in self.path() if state.action is not None]
+        return [estado.action for estado in self.path() if estado.action is not None]
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, State) and self.tiles == other.tiles
